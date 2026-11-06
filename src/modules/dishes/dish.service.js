@@ -82,7 +82,7 @@ export async function uploadDishImage(dishId, buffer) {
   }
 
   // 2. Otimiza e salva a imagem via serviço compartilhado
-  const imageUrl = await imageService.optimizeImage(buffer);
+  const imageUrl = await imageService.optimizeImage(buffer, 'dishes');
 
   // 3. Atualiza o registro no banco com o novo caminho da imagem otimizada
   return await prisma.dish.update({

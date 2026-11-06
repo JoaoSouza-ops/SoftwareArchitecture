@@ -3,32 +3,41 @@ import path from "path";
 import fs from "fs/promises";
 import crypto from "crypto";
 
+const UPLOADS_ROOT = path.resolve(process.cwd(), "uploads");
+const PASTAS_PERMITIDAS = ["profiles", "dishes"];
+
 /**
  * Serviço Compartilhado de Otimização de Imagens (Shared Module)
- * 
+ *
  * Responsabilidade:
  * - Receber o arquivo de imagem bruto em memória (buffer).
  * - Otimizar a imagem no servidor Node.js (sem dependência de serviços externos).
  * - Redimensionar, ajustar orientação EXIF e converter para o formato WebP.
- * - Armazenar localmente na pasta uploads/dishes/.
+ * - Armazenar localmente em uploads/<pasta>/ (profiles ou dishes).
+ *
+ * @param {Buffer} buffer - imagem bruta em memória
+ * @param {"profiles"|"dishes"} pasta - subpasta de destino dentro de uploads/
+ * @returns {Promise<string>} caminho relativo salvo no banco (ex.: /uploads/dishes/uuid.webp)
  */
-export async function optimizeImage(buffer) {
-  // 1. Gera um UUID único para evitar sobrescrever imagens com o mesmo nome original
-  const filename = `${crypto.randomUUID()}.webp`;
+export async function optimizeImage(buffer, pasta) {
+  // Evita gravar em pastas arbitrárias
+  if (!PASTAS_PERMITIDAS.includes(pasta)) {
+    throw new Error("Pasta de destino inválida");
+  }
 
-  // 2. Resolve o caminho absoluto da pasta de destino na raiz do projeto
-  const directory = path.resolve(process.cwd(), "uploads", "dishes");
+  // 1. Gera um UUID único para evitar sobrescrever imagens
+  const nomeArquivo = `${crypto.randomUUID()}.webp`;
 
-  // 3. Cria a pasta recursivamente caso ainda não exista no sistema de arquivos
-  await fs.mkdir(directory, { recursive: true });
+  // 2. Resolve a pasta de destino e cria se ainda não existir
+  const destino = path.join(UPLOADS_ROOT, pasta);
+  await fs.mkdir(destino, { recursive: true });
 
-  const filePath = path.join(directory, filename);
+  const caminhoArquivo = path.join(destino, nomeArquivo);
 
-  // 4. Pipeline de processamento de imagem com o Sharp:
-  // - rotate(): corrige a orientação da câmera com base nos metadados EXIF
-  // - resize(): redimensiona para largura máxima de 800px proporcionalmente
-  // - withoutEnlargement: true: se a foto for menor que 800px, não amplia (evita pixelização)
-  // - webp({ quality: 80 }): converte para WebP (economia de até 70-80% do peso em relação a JPEG/PNG)
+  // 3. Pipeline Sharp:
+  // - rotate(): corrige orientação com base nos metadados EXIF
+  // - resize(): largura máxima de 800px, sem ampliar imagens menores
+  // - webp({ quality: 80 }): converte para WebP
   await sharp(buffer)
     .rotate()
     .resize({
@@ -38,8 +47,8 @@ export async function optimizeImage(buffer) {
     .webp({
       quality: 80,
     })
-    .toFile(filePath);
+    .toFile(caminhoArquivo);
 
-  // 5. Retorna o caminho relativo da imagem otimizada para ser salvo no banco
-  return `/uploads/dishes/${filename}`;
+  // 4. Retorna o caminho relativo para ser salvo no banco
+  return `/uploads/${pasta}/${nomeArquivo}`;
 }
