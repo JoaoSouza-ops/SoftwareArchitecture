@@ -8,7 +8,7 @@ export async function registrarUsuario({ name, email, password }) {
 
   return prisma.user.create({
     data: { name, email, password: hashSenha },
-    select: { id: true, name: true, email: true }
+    select: { id: true, name: true, email: true, profileImage: true }
   });
 }
 
@@ -27,25 +27,63 @@ export async function autenticarUsuario({ email, password }) {
 
   return {
     token,
-    user: { id: usuario.id, name: usuario.name, email: usuario.email }
+    user: {
+      id: usuario.id,
+      name: usuario.name,
+      email: usuario.email,
+      profileImage: usuario.profileImage
+    }
   };
 }
 
-// R20 — retorna dados completos do usuário autenticado, incluindo profileImage
 export async function buscarPerfilUsuario(userId) {
-  return prisma.user.findUnique({
-    where: { id: Number(userId) },
-    select: { id: true, name: true, email: true, profileImage: true, createdAt: true }
+  const idUsuario = Number(userId);
+
+  const usuario = await prisma.user.findUnique({
+    where: { id: idUsuario },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      profileImage: true,
+      createdAt: true
+    }
+  });
+
+  if (!usuario) {
+    const error = new Error('Usuário não encontrado');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return usuario;
+}
+
+export async function uploadProfileImage(userId, buffer) {
+  const idUsuario = Number(userId);
+
+  const usuario = await prisma.user.findUnique({
+    where: { id: idUsuario }
+  });
+
+  if (!usuario) {
+    const error = new Error('Usuário não encontrado');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const profileImage = await imageService.optimizeImage(buffer, 'profiles');
+
+  return await prisma.user.update({
+    where: { id: idUsuario },
+    data: { profileImage },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      profileImage: true
+    }
   });
 }
 
-// R13/R17 — processa a imagem via serviço compartilhado e persiste o caminho no User
-export async function uploadImagemPerfil(userId, buffer) {
-  const imageUrl = await imageService.optimizeImage(buffer, 'profiles');
 
-  return prisma.user.update({
-    where: { id: Number(userId) },
-    data: { profileImage: imageUrl },
-    select: { id: true, name: true, email: true, profileImage: true }
-  });
-}
