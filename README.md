@@ -13,6 +13,44 @@ arquitetura tomadas até aqui estão documentadas em `docs/adr/`.
 - **Multer** para recebimento de arquivos (`multipart/form-data`)
 - **Sharp** para otimização de imagens (redimensionamento e conversão para WebP)
 
+---
+## Arquitetura Easyfood
+
+```mermaid
+flowchart LR
+    CLIENT["Cliente HTTP / Postman\nou UI (public/index.html)"]
+
+    subgraph Express["Express 5 (src/app.js)"]
+        MW_AUTH["authMiddleware\nJWT Bearer"]
+        MW_UP["upload.middleware\nMulter (<= 5MB)"]
+
+        subgraph Modules["Módulos (Router → Controller → Service)"]
+            AUTH["auth\n/register • /login • /me"]
+            REST["restaurants\nGET / POST"]
+            DISH["dishes\nGET / POST + imagem"]
+        end
+
+        IMG["shared/image.service\nSharp: EXIF + Resize 800px + WebP"]
+    end
+
+    subgraph Infra["Persistência & Arquivos"]
+        PRISMA["Prisma ORM"]
+        SQLITE[("SQLite\nUser • Restaurant • Dish")]
+        UPLOADS["/uploads\nImagens WebP (UUID)"]
+    end
+
+    CLIENT --> AUTH
+    CLIENT --> MW_AUTH
+    MW_AUTH --> REST
+    MW_AUTH --> DISH
+    MW_AUTH --> MW_UP --> IMG --> UPLOADS
+    AUTH --> PRISMA
+    REST --> PRISMA
+    DISH --> PRISMA
+    PRISMA <--> SQLITE
+```
+---
+
 ## Estrutura do projeto
 
 ```
