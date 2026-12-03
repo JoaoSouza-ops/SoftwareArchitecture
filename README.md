@@ -232,12 +232,13 @@ redesign está em andamento:
 
 As principais decisões técnicas do projeto estão documentadas em `docs/adr/`:
 
-- **ADR-001** — Armazenamento inicial dos restaurantes em memória _(superada)_
-- **ADR-002** — Escolha do SQLite como banco de dados
-- **ADR-003** — Adoção do Prisma ORM para acesso ao banco
-- **ADR-004** — Estratégia de autenticação (JWT + bcrypt)
-- **ADR-005** — Estratégia de autorização por papéis (admin/usuário comum) — **proposta, ainda não implementada**
-- **ADR-006** — Foto de perfil do usuário: upload, otimização e armazenamento local
+- [ADR-001 — Armazenar restaurantes em memória](./docs/adr/ADR-001-armazenar-restaurantes-em-memoria.md)
+- [ADR-002 — Escolha do banco de dados](./docs/adr/ADR-002-escolha-do-banco-de-dados.md)
+- [ADR-003 — Persistência com SQLite](./docs/adr/ADR-003-persistencia-com-sqlite.md)
+- [ADR-004 — Estratégia de Autenticação](./docs/adr/ADR-004%20-%20Estrat%C3%A9gia-de-Autentica%C3%A7%C3%A3o.md)
+- [ADR-005 — Autorização por papéis](./docs/adr/ADR-005%20-%20Autoriza%C3%A7%C3%A3o%20por%20papeis.md)
+- [ADR-006 — Processamento de imagens](./docs/adr/ADR-006-processamento-de-imagens.md)
+- [ADR-007 — Foto de perfil do usuário](./docs/adr/ADR-007-foto-perfil-usu%C3%A1rio.md)
 
 ## Notas técnicas conhecidas
 
